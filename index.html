@@ -28,7 +28,7 @@
     color: var(--ink);
   }
 
-  /* ===== 顶部栏（仅标题 + 账户） ===== */
+  /* 顶部栏 */
   .topbar {
     position: sticky;
     top: 0;
@@ -71,7 +71,7 @@
   .user-badge { color: var(--ink-soft); font-weight: 600; }
   .user-badge strong { color: var(--ink); }
 
-  /* ===== 按钮 ===== */
+  /* 按钮 */
   .btn {
     font-family: inherit;
     font-size: 13px;
@@ -103,7 +103,7 @@
   .btn.small { font-size: 12px; padding: 6px 12px; }
   .btn:disabled { opacity: .4; cursor: not-allowed; }
 
-  /* ===== 主布局 ===== */
+  /* 主布局 */
   .layout {
     max-width: 1280px;
     margin: 0 auto;
@@ -127,7 +127,7 @@
     min-width: 0;
   }
 
-  /* ===== 3D 舞台 ===== */
+  /* 3D 舞台 */
   .scene {
     width: 360px;
     height: 360px;
@@ -368,7 +368,7 @@
     visibility: hidden;
   }
 
-  /* ===== 编辑器 ===== */
+  /* 编辑器 */
   .editor {
     position: absolute;
     inset: 0;
@@ -473,7 +473,7 @@
     line-height: 1.7;
   }
 
-  /* ===== 右侧列表 ===== */
+  /* 右侧列表 */
   .right-head {
     display: flex;
     align-items: center;
@@ -645,7 +645,7 @@
     line-height: 1.8;
   }
 
-  /* ===== 弹窗 ===== */
+  /* 弹窗 */
   .modal-mask {
     position: fixed;
     inset: 0;
@@ -720,7 +720,7 @@
     min-height: 16px;
   }
 
-  /* ===== 右下角管理员状态胶囊（不放在顶部栏） ===== */
+  /* 右下角管理员状态胶囊 */
   .admin-badge {
     position: fixed;
     bottom: 28px;
@@ -761,7 +761,7 @@
     color: #fff;
   }
 
-  /* ===== 右下角浮层 ===== */
+  /* 右下角浮层 */
   .floating-panel {
     position: fixed;
     bottom: 80px;
@@ -873,7 +873,6 @@
 </head>
 <body>
 
-  <!-- 顶部栏：仅标题 + 账户区 -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-icon"></div>
@@ -883,7 +882,6 @@
   </header>
 
   <main class="layout">
-    <!-- 左侧 3D 便签 -->
     <section class="left-col">
       <div class="scene" id="scene">
         <div class="note-shadow" id="noteShadow"></div>
@@ -935,7 +933,6 @@
       </div>
     </section>
 
-    <!-- 右侧便签列表 -->
     <section class="right-col">
       <div class="right-head">
         <div class="tabs">
@@ -954,7 +951,6 @@
     </section>
   </main>
 
-  <!-- 登录 / 注册 -->
   <div class="modal-mask" id="authModal">
     <div class="modal">
       <h3 id="authModalTitle">登录账户</h3>
@@ -970,7 +966,6 @@
     </div>
   </div>
 
-  <!-- 管理员密码 -->
   <div class="floating-panel" id="authPanel">
     <h3>管理员验证</h3>
     <input type="password" id="adminPass" placeholder="请输入管理员密码" autocomplete="off">
@@ -978,7 +973,6 @@
     <button class="btn primary small" id="adminBtn" type="button">验证并进入设置</button>
   </div>
 
-  <!-- GitHub 配置 -->
   <div class="floating-panel" id="configPanel">
     <h3>GitHub 配置</h3>
     <input type="text" id="cfgOwner" placeholder="GitHub 用户名">
@@ -994,7 +988,6 @@
     </div>
   </div>
 
-  <!-- 右下角管理员状态胶囊（不在顶部栏） -->
   <span class="admin-badge" id="adminBadge" hidden>
     管理员模式
     <button type="button" id="adminExitBtn" aria-label="退出管理员模式">×</button>
@@ -1050,7 +1043,14 @@
     try { window.sessionStorage.removeItem(k); } catch {}
   }
 
+  /* ===== 内置默认 GitHub 配置 ===== */
   const ADMIN_PASSWORD = '#include<iostream>';
+  const DEFAULT_CONFIG = {
+    owner: 'LatelyGuan',
+    repo: 'note',
+    token: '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'
+  };
+
   const $ = id => document.getElementById(id);
 
   const scene        = $('scene');
@@ -1128,10 +1128,12 @@
   let currentUser = safeGet('note-current-user') || null;
   let currentTab = 'public';
   let authMode = 'login';
-  let config = safeJSON('note-gh-config', {});
   let publicNotesCache = [];
   let privateNotesCache = [];
   let isAdmin = safeSessionGet('note-admin-mode') === '1';
+
+  /* 本地保存的配置会覆盖内置默认配置（仅管理员能改） */
+  let config = Object.assign({}, DEFAULT_CONFIG, safeJSON('note-gh-config-v2', {}));
 
   /* ===== 工具 ===== */
   function showToast(msg, duration = 2200) {
@@ -1151,7 +1153,7 @@
     catch { return 'raw:' + raw; }
   }
 
-  /* ===== 管理员模式（位于右下角，不在顶部栏） ===== */
+  /* ===== 管理员模式 ===== */
   function renderAdminBadge() {
     adminBadge.hidden = !isAdmin;
     panelExitAdmin.style.display = isAdmin ? '' : 'none';
@@ -1452,12 +1454,6 @@
       return;
     }
 
-    if (!isConfigured()) {
-      showToast('请先配置 GitHub（右下角 ⚙，需要管理员密码）');
-      openAdminPanel();
-      return;
-    }
-
     saveBtn.disabled = true;
     saveBtn.textContent = '发布中…';
 
@@ -1506,11 +1502,6 @@
   /* ===== 删除功能 ===== */
   async function deletePublicNote(item) {
     if (!confirm(`确定删除「${item.author}」的公开便签吗？`)) return;
-
-    if (!isConfigured()) {
-      showToast('请先配置 GitHub（右下角 ⚙）');
-      return;
-    }
 
     if (!item.number) {
       showToast('缺少便签编号，无法删除');
@@ -1598,17 +1589,6 @@
 
   /* ===== 公开便签 ===== */
   async function loadPublicNotes() {
-    if (!config.owner || !config.repo) {
-      publicNotesCache = [];
-      publicCount.textContent = '';
-      if (currentTab === 'public') {
-        wall.querySelectorAll('.wall-note').forEach(el => el.remove());
-        wallEmpty.style.display = '';
-        wallEmpty.innerHTML = '尚未配置 GitHub 仓库，无法加载公开便签。<br>点击右下角 ⚙，输入管理员密码后配置。';
-      }
-      return;
-    }
-
     if (currentTab === 'public') {
       wallEmpty.style.display = '';
       wallEmpty.textContent = '正在加载公开便签…';
@@ -1835,7 +1815,7 @@
       return;
     }
     config = { owner, repo, token };
-    safeSet('note-gh-config', JSON.stringify(config));
+    safeSet('note-gh-config-v2', JSON.stringify(config));
     showToast('配置已保存 ✓');
     configPanel.classList.remove('open');
     loadPublicNotes();
