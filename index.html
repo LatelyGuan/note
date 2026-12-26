@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D 便签 · 公开留言</title>
+<style>
+  * { box-sizing: border-box; }
+
+  :root {
+    --note-yellow: #fff9c4;
+    --note-yellow-deep: #ffe082;
+    --ink: #3e3a2e;
+    --ink-soft: #6b6450;
+    --paper: #ffffff;
+    --shadow: rgba(0, 0, 0, .16);
+    --radius: 10px;
+  }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: #f7f6f2;
+    font-family: "Helvetica Neue", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: var(--ink);
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 20px 80px;
+    gap: 36px;
+  }
+
+  /* ===== 3D 舞台 ===== */
+  .scene {
+    perspective: 1400px;
+    width: 300px;
+    height: 300px;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .note-3d {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform .7s cubic-bezier(.23, 1, .32, 1), box-shadow .4s;
+    cursor: pointer;
+    transform: rotateX(4deg) rotateY(-2deg);
+  }
+
+  .note-3d:hover {
+    transform: rotateX(2deg) rotateY(-4deg) translateZ(12px);
+  }
+
+  .note-3d.expanded {
+    transform: rotateX(0deg) rotateY(0deg) scale(1.18);
+    z-index: 20;
+    cursor: default;
+  }
+
+  /* 便签纸张面 */
+  .note-paper {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(150deg, var(--note-yellow) 0%, var(--note-yellow-deep) 100%);
+    border-radius: var(--radius);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.8) inset,
+      0 18px 40px var(--shadow),
+      0 4px 12px rgba(0,0,0,.08);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 28px;
+    backface-visibility: hidden;
+  }
+
+  /* 纸张纹理 */
+  .note-paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      transparent,
+      transparent 27px,
+      rgba(0,0,0,.035) 28px
+    );
+    pointer-events: none;
+  }
+
+  /* 厚度侧边 */
+  .note-edge {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    background: linear-gradient(90deg, #d4c96a, #c9be5e);
+    transform: translateZ(-8px);
+    box-shadow: 0 6px 16px rgba(0,0,0,.12);
+  }
+
+  /* 便签默认提示 */
+  .note-hint {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: var(--ink-soft);
+    letter-spacing: 1px;
+    text-align: center;
+    opacity: .7;
+    transition: opacity .3s;
+  }
+
+  .note-3d.expanded .note-hint {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ===== 编辑区域（放大后显示） ===== */
+  .editor {
+    position: absolute;
+    inset: 0;
+    padding: 26px 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s .15s;
+    background: linear-gradient(150deg, var(--note-yellow) 0%, var(--note-yellow-deep) 100%);
+    border-radius: var(--radius);
+    z-index: 2;
+  }
+
+  .note-3d.expanded .editor {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .editor label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  .editor input,
+  .editor textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    background: rgba(255,255,255,.55);
+    border: 1.5px solid rgba(0,0,0,.12);
+    border-radius: 6px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color .2s, background .2s;
+    resize: none;
+  }
+
+  .editor input:focus,
+  .editor textarea:focus {
+    border-color: var(--ink-soft);
+    background: rgba(255,255,255,.8);
+  }
+
+  .editor textarea {
+    flex: 1;
+    min-height: 60px;
+    line-height: 1.5;
+  }
+
+  .editor-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 2px;
+  }
+
+  .btn {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background .2s, color .2s, transform .1s;
+  }
+
+  .btn:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .btn:active {
+    transform: scale(.95);
+  }
+
+  .btn.primary {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .btn.primary:hover {
+    background: #55503e;
+  }
+
+  .btn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+  }
+
+  /* ===== 公开便签墙 ===== */
+  .wall-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin: 0;
+    align-self: flex-start;
+    padding-left: 4px;
+  }
+
+  .wall {
+    width: 100%;
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
+    perspective: 1200px;
+  }
+
+  .wall-note {
+    background: var(--paper);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);
+    transform: rotateX(2deg) rotateY(-1deg);
+    transition: transform .3s, box-shadow .3s;
+    position: relative;
+    overflow: hidden;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wall-note:hover {
+    transform: rotateX(0) rotateY(0) translateY(-4px);
+    box-shadow: 0 4px 12px rgba(0,0,0,.08), 0 16px 36px rgba(0,0,0,.1);
+  }
+
+  .wall-note::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--note-yellow-deep), #f0c94d);
+  }
+
+  .wall-note .author {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    letter-spacing: .5px;
+  }
+
+  .wall-note .content {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink);
+    white-space: pre-wrap;
+    word-break: break-word;
+    flex: 1;
+  }
+
+  .wall-note .time {
+    font-size: 11px;
+    color: #b0a98f;
+    margin-top: auto;
+  }
+
+  .wall-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #b0a98f;
+    font-size: 14px;
+    padding: 40px 0;
+    letter-spacing: 1px;
+  }
+
+  /* ===== 配置面板 ===== */
+  .config-toggle {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+    font-size: 20px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,.1);
+    transition: background .2s, color .2s, transform .2s;
+    z-index: 100;
+  }
+
+  .config-toggle:hover {
+    background: var(--ink);
+    color: #fff;
+    transform: rotate(45deg);
+  }
+
+  .config-panel {
+    position: fixed;
+    bottom: 80px;
+    right: 24px;
+    width: 320px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.16);
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 99;
+    border: 1px solid rgba(0,0,0,.06);
+  }
+
+  .config-panel.open {
+    display: flex;
+  }
+
+  .config-panel h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+
+  .config-panel input {
+    width: 100%;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1.5px solid #ddd;
+    border-radius: 6px;
+    outline: none;
+  }
+
+  .config-panel input:focus {
+    border-color: var(--ink-soft);
+  }
+
+  .config-panel .hint {
+    font-size: 11px;
+    color: #999;
+    line-height: 1.5;
+  }
+
+  .toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    opacity: 0;
+    transition: transform .35s, opacity .35s;
+    z-index: 200;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  @media (max-width: 560px) {
+    .scene { width: 260px; height: 260px; }
+    .note-3d.expanded { transform: scale(1.08); }
+    .wall { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .wall-note { padding: 16px; min-height: 100px; }
+    .config-panel { width: calc(100vw - 48px); right: 24px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- 3D 便签 -->
+  <div class="scene">
+    <div class="note-3d" id="note">
+      <div class="note-edge"></div>
+      <div class="note-paper">
+        <div class="note-hint">点击便签 · 写下想说的话</div>
+      </div>
+      <div class="editor" id="editor">
+        <label for="author">留言人</label>
+        <input type="text" id="author" placeholder="你的名字" maxlength="20" autocomplete="off">
+        <label for="content">内容</label>
+        <textarea id="content" placeholder="写点什么…" maxlength="200"></textarea>
+        <div class="editor-actions">
+          <button class="btn" id="cancelBtn" type="button">收起</button>
+          <button class="btn primary" id="saveBtn" type="button">公开保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 公开便签墙 -->
+  <h2 class="wall-title">公开便签</h2>
+  <div class="wall" id="wall">
+    <div class="wall-empty" id="wallEmpty">正在加载…</div>
+  </div>
+
+  <!-- 配置按钮 & 面板 -->
+  <button class="config-toggle" id="configToggle" type="button" aria-label="配置 GitHub">⚙</button>
+  <div class="config-panel" id="configPanel">
+    <h3>GitHub 配置</h3>
+    <input type="text" id="cfgOwner" placeholder="GitHub 用户名">
+    <input type="text" id="cfgRepo" placeholder="仓库名（公开仓库）">
+    <input type="password" id="cfgToken" placeholder="Token（public_repo 权限）">
+    <div class="hint">
+      在 GitHub 生成 Token 时勾选 <code>public_repo</code> 即可。
+      Token 只保存在你的浏览器 localStorage，不会上传到任何服务器。
+    </div>
+    <button class="btn primary" id="saveConfig" type="button">保存配置</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  /* ========== 元素 ========== */
+  const note      = document.getElementById('note');
+  const editor    = document.getElementById('editor');
+  const authorIn  = document.getElementById('author');
+  const contentIn = document.getElementById('content');
+  const saveBtn   = document.getElementById('saveBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const wall      = document.getElementById('wall');
+  const wallEmpty = document.getElementById('wallEmpty');
+  const toastEl   = document.getElementById('toast');
+
+  const configToggle = document.getElementById('configToggle');
+  const configPanel  = document.getElementById('configPanel');
+  const cfgOwner = document.getElementById('cfgOwner');
+  const cfgRepo  = document.getElementById('cfgRepo');
+  const cfgToken = document.getElementById('cfgToken');
+  const saveConfig = document.getElementById('saveConfig');
+
+  /* ========== 状态 ========== */
+  let expanded = false;
+  let config = loadConfig();
+
+  /* ========== 工具 ========== */
+  function showToast(msg, duration = 2200) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), duration);
+  }
+
+  function loadConfig() {
+    try {
+      return JSON.parse(localStorage.getItem('note-gh-config') || '{}');
+    } catch { return {}; }
+  }
+
+  function saveConfigToStorage(c) {
+    localStorage.setItem('note-gh-config', JSON.stringify(c));
+    config = c;
+  }
+
+  function isConfigured() {
+    return config.owner && config.repo && config.token;
+  }
+
+  /* ========== 便签展开 / 收起 ========== */
+  function expand() {
+    if (expanded) return;
+    expanded = true;
+    note.classList.add('expanded');
+    // 预填已有配置的 token 不暴露
+    setTimeout(() => authorIn.focus(), 400);
+  }
+
+  function collapse() {
+    if (!expanded) return;
+    expanded = false;
+    note.classList.remove('expanded');
+  }
+
+  note.addEventListener('click', (e) => {
+    // 点击编辑区内部不触发
+    if (e.target.closest('.editor')) return;
+    if (!expanded) expand();
+  });
+
+  cancelBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    collapse();
+  });
+
+  // 点击页面其他位置收起（可选，这里保持点击便签收起更自然）
+  document.addEventListener('click', (e) => {
+    if (expanded && !note.contains(e.target)) collapse();
+  });
+
+  /* ========== 保存公开便签 ========== */
+  async function publishNote() {
+    const author  = authorIn.value.trim();
+    const content = contentIn.value.trim();
+
+    if (!author) { showToast('请填写留言人'); authorIn.focus(); return; }
+    if (!content) { showToast('请填写便签内容'); contentIn.focus(); return; }
+
+    if (!isConfigured()) {
+      showToast('请先配置 GitHub（右下角 ⚙）');
+      openConfig();
+      return;
+    }
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = '发布中…';
+
+    try {
+      const res = await fetch(
+        `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/issues`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `token ${config.token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            title: `[便签] ${author}`,
+            body: content,
+            labels: ['public-note']
+          })
+        }
+      );
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
+
+      const issue = await res.json();
+      showToast('已公开保存 ✓');
+      authorIn.value = '';
+      contentIn.value = '';
+      collapse();
+
+      // 刷新便签墙
+      loadWall();
+    } catch (err) {
+      console.error(err);
+      showToast('保存失败：' + err.message);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = '公开保存';
+    }
+  }
+
+  saveBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    publishNote();
+  });
+
+  /* ========== 加载公开便签墙 ========== */
+  async function loadWall() {
+    if (!config.owner || !config.repo) {
+      wallEmpty.textContent = '尚未配置 GitHub 仓库，无法加载公开便签。点击右下角 ⚙ 进行配置。';
+      return;
+    }
+
+    wallEmpty.textContent = '正在加载…';
+    wallEmpty.style.display = '';
+
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if (config.token) headers['Authorization'] = `token ${config.token}`;
+
+    try {
+      const res = await fetch(
+        `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/issues?labels=public-note&state=open&per_page=50`,
+        { headers }
+      );
+
+      if (!res.ok) {
+        if (res.status === 404) {
+          wallEmpty.textContent = '仓库不存在或未开启 Issues，请检查配置。';
+        } else {
+          wallEmpty.textContent = '加载失败（' + res.status + '），可能触发 API 速率限制。';
+        }
+        return;
+      }
+
+      const issues = await res.json();
+      renderWall(issues);
+    } catch (err) {
+      console.error(err);
+      wallEmpty.textContent = '网络错误，无法加载公开便签。';
+    }
+  }
+
+  function renderWall(issues) {
+    // 移除旧卡片
+    wall.querySelectorAll('.wall-note').forEach(el => el.remove());
+
+    if (!issues.length) {
+      wallEmpty.style.display = '';
+      wallEmpty.textContent = '还没有公开便签，点击上方便签写下第一条吧。';
+      return;
+    }
+
+    wallEmpty.style.display = 'none';
+
+    issues.forEach(issue => {
+      // 从标题 "[便签] 名字" 提取作者
+      const m = issue.title.match(/^\[便签\]\s*(.*)$/);
+      const author = m ? m[1] : issue.title;
+
+      const card = document.createElement('div');
+      card.className = 'wall-note';
+
+      const authorEl = document.createElement('div');
+      authorEl.className = 'author';
+      authorEl.textContent = author;
+
+      const contentEl = document.createElement('div');
+      contentEl.className = 'content';
+      contentEl.textContent = issue.body || '（空）';
+
+      const timeEl = document.createElement('div');
+      timeEl.className = 'time';
+      timeEl.textContent = formatTime(issue.created_at);
+
+      card.append(authorEl, contentEl, timeEl);
+      wall.appendChild(card);
+    });
+  }
+
+  function formatTime(iso) {
+    const d = new Date(iso);
+    const now = new Date();
+    const diff = (now - d) / 1000;
+
+    if (diff < 60) return '刚刚';
+    if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前';
+    if (diff < 86400) return Math.floor(diff / 3600) + ' 小时前';
+    if (diff < 604800) return Math.floor(diff / 86400) + ' 天前';
+
+    return d.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+  }
+
+  /* ========== 配置面板 ========== */
+  function openConfig() {
+    configPanel.classList.add('open');
+    cfgOwner.value = config.owner || '';
+    cfgRepo.value  = config.repo  || '';
+    cfgToken.value = config.token || '';
+  }
+
+  configToggle.addEventListener('click', () => {
+    configPanel.classList.toggle('open');
+    if (configPanel.classList.contains('open')) openConfig();
+  });
+
+  saveConfig.addEventListener('click', () => {
+    const owner = cfgOwner.value.trim();
+    const repo  = cfgRepo.value.trim();
+    const token = cfgToken.value.trim();
+
+    if (!owner || !repo || !token) {
+      showToast('请填写完整配置');
+      return;
+    }
+
+    saveConfigToStorage({ owner, repo, token });
+    showToast('配置已保存 ✓');
+    configPanel.classList.remove('open');
+    loadWall();
+  });
+
+  // 点击面板外部关闭
+  document.addEventListener('click', (e) => {
+    if (
+      configPanel.classList.contains('open') &&
+      !configPanel.contains(e.target) &&
+      e.target !== configToggle
+    ) {
+      configPanel.classList.remove('open');
+    }
+  });
+
+  /* ========== 初始化 ========== */
+  loadWall();
+
+  // 如果已有配置，自动填充但不打开面板
+  if (isConfigured()) {
+    cfgOwner.value = config.owner;
+    cfgRepo.value  = config.repo;
+  }
+})();
+</script>
+
+</body>
+</html>
