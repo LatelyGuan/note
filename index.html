@@ -28,7 +28,7 @@
     color: var(--ink);
   }
 
-  /* ===== 顶部栏 ===== */
+  /* ===== 顶部栏（仅标题 + 账户） ===== */
   .topbar {
     position: sticky;
     top: 0;
@@ -140,7 +140,6 @@
     touch-action: manipulation;
   }
 
-  /* 待机悬浮包装层 */
   .note-float {
     width: 290px;
     height: 290px;
@@ -154,11 +153,8 @@
     50% { transform: translateY(-8px); }
   }
 
-  .scene.is-expanded .note-float {
-    animation: none;
-  }
+  .scene.is-expanded .note-float { animation: none; }
 
-  /* 核心 3D 便签本体 */
   .note-3d {
     --rx: 8deg;
     --ry: -10deg;
@@ -177,9 +173,7 @@
     cursor: pointer;
   }
 
-  .note-3d.is-tilting {
-    transition: transform .08s linear;
-  }
+  .note-3d.is-tilting { transition: transform .08s linear; }
 
   .note-3d.expanded {
     --rx: 0deg;
@@ -195,7 +189,6 @@
     border-radius: var(--radius);
   }
 
-  /* 便签厚度边缘层（JS 生成） */
   .note-edge-layer {
     position: absolute;
     inset: 0;
@@ -205,7 +198,6 @@
     pointer-events: none;
   }
 
-  /* 底部叠纸 */
   .stack-sheet {
     position: absolute;
     inset: 0;
@@ -216,7 +208,6 @@
     pointer-events: none;
   }
 
-  /* 正面纸张 */
   .note-paper {
     position: absolute;
     inset: 0;
@@ -235,7 +226,6 @@
     overflow: hidden;
   }
 
-  /* 纸张横线纹理 */
   .note-paper::before {
     content: "";
     position: absolute;
@@ -248,7 +238,6 @@
     pointer-events: none;
   }
 
-  /* 纸张边缘内压线 */
   .note-paper::after {
     content: "";
     position: absolute;
@@ -259,7 +248,6 @@
     pointer-events: none;
   }
 
-  /* 顶部胶带 */
   .note-tape {
     position: absolute;
     top: -12px;
@@ -295,7 +283,6 @@
   .note-tape::before { left: -3px; }
   .note-tape::after { right: -3px; }
 
-  /* 右下折角 */
   .note-corner {
     position: absolute;
     right: 0;
@@ -310,7 +297,6 @@
     border-bottom-right-radius: var(--radius);
   }
 
-  /* 地面阴影 */
   .note-shadow {
     position: absolute;
     left: 50%;
@@ -335,7 +321,6 @@
     transform: translateX(-50%) translateY(8px) rotateX(76deg) scaleX(1.12);
   }
 
-  /* 折叠时的透明点击命中层 */
   .hit-layer {
     position: absolute;
     inset: 0;
@@ -347,11 +332,8 @@
     z-index: 6;
   }
 
-  .note-3d.expanded .hit-layer {
-    pointer-events: none;
-  }
+  .note-3d.expanded .hit-layer { pointer-events: none; }
 
-  /* 默认提示 */
   .note-hint {
     position: absolute;
     inset: 0;
@@ -386,7 +368,7 @@
     visibility: hidden;
   }
 
-  /* ===== 编辑器（展开后显示） ===== */
+  /* ===== 编辑器 ===== */
   .editor {
     position: absolute;
     inset: 0;
@@ -589,10 +571,20 @@
     gap: 8px;
   }
 
+  .meta-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
   .wall-note .author {
     font-size: 12px;
     font-weight: 700;
     color: var(--ink-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .lock-tag {
@@ -604,6 +596,31 @@
     border-radius: 999px;
     white-space: nowrap;
   }
+
+  .delete-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,.12);
+    background: rgba(255,255,255,.8);
+    color: #b85c52;
+    font-size: 14px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background .2s, color .2s, transform .12s;
+  }
+
+  .delete-btn:hover {
+    background: #e74c3c;
+    color: #fff;
+    border-color: #e74c3c;
+    transform: scale(1.08);
+  }
+
+  .delete-btn:active { transform: scale(.92); }
 
   .wall-note .content {
     font-size: 14px;
@@ -701,6 +718,47 @@
     font-size: 12px;
     color: #d9534f;
     min-height: 16px;
+  }
+
+  /* ===== 右下角管理员状态胶囊（不放在顶部栏） ===== */
+  .admin-badge {
+    position: fixed;
+    bottom: 28px;
+    right: 80px;
+    z-index: 100;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #5a4a12;
+    background: #fff3b8;
+    border: 1px solid #e0c65a;
+    padding: 6px 10px 6px 12px;
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.1);
+  }
+
+  .admin-badge[hidden] { display: none; }
+
+  .admin-badge button {
+    border: none;
+    background: rgba(0,0,0,.08);
+    color: #5a4a12;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+
+  .admin-badge button:hover {
+    background: #d9534f;
+    color: #fff;
   }
 
   /* ===== 右下角浮层 ===== */
@@ -809,11 +867,13 @@
     .wall { grid-template-columns: 1fr 1fr; gap: 14px; }
     .wall-note { padding: 16px; min-height: 110px; }
     .floating-panel { width: calc(100vw - 48px); right: 24px; }
+    .admin-badge { right: 78px; bottom: 26px; font-size: 11px; }
   }
 </style>
 </head>
 <body>
 
+  <!-- 顶部栏：仅标题 + 账户区 -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-icon"></div>
@@ -830,20 +890,15 @@
 
         <div class="note-float">
           <div class="note-3d" id="note" role="button" tabindex="0" aria-label="点击展开便签编辑">
-            <!-- 叠纸 & 厚度层由 JS 插入到这里 -->
-
-            <!-- 正面 -->
             <div class="note-paper"></div>
             <div class="note-tape"></div>
             <div class="note-corner"></div>
 
-            <!-- 默认提示 -->
             <div class="note-hint" id="noteHint">
               <span>点击便签 · 写下想说的话</span>
               <span class="tap-tag">点击展开编辑</span>
             </div>
 
-            <!-- 编辑器 -->
             <div class="editor" id="editor">
               <label for="author">留言人</label>
               <input type="text" id="author" placeholder="你的名字" maxlength="20" autocomplete="off">
@@ -869,7 +924,6 @@
               </div>
             </div>
 
-            <!-- 折叠时接收点击的透明层 -->
             <div class="hit-layer" id="hitLayer"></div>
           </div>
         </div>
@@ -934,8 +988,17 @@
       在 GitHub 生成 Token 时勾选 <code>public_repo</code>。
       Token 只保存在当前浏览器。
     </div>
-    <button class="btn primary small" id="saveConfig" type="button">保存配置</button>
+    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+      <button class="btn small" id="panelExitAdmin" type="button" style="display:none;">退出管理员模式</button>
+      <button class="btn primary small" id="saveConfig" type="button">保存配置</button>
+    </div>
   </div>
+
+  <!-- 右下角管理员状态胶囊（不在顶部栏） -->
+  <span class="admin-badge" id="adminBadge" hidden>
+    管理员模式
+    <button type="button" id="adminExitBtn" aria-label="退出管理员模式">×</button>
+  </span>
 
   <button class="config-toggle" id="configToggle" type="button" aria-label="配置 GitHub">⚙</button>
   <div class="toast" id="toast"></div>
@@ -944,6 +1007,8 @@
 (() => {
   /* ===== 安全存储 ===== */
   const memStore = Object.create(null);
+  const memSession = Object.create(null);
+
   function safeGet(k) {
     try {
       const v = window.localStorage.getItem(k);
@@ -968,6 +1033,23 @@
     } catch { return fallback; }
   }
 
+  function safeSessionGet(k) {
+    try {
+      const v = window.sessionStorage.getItem(k);
+      if (v !== null) return v;
+    } catch {}
+    return memSession[k] ?? null;
+  }
+  function safeSessionSet(k, v) {
+    const s = String(v);
+    memSession[k] = s;
+    try { window.sessionStorage.setItem(k, s); } catch {}
+  }
+  function safeSessionRemove(k) {
+    delete memSession[k];
+    try { window.sessionStorage.removeItem(k); } catch {}
+  }
+
   const ADMIN_PASSWORD = '#include<iostream>';
   const $ = id => document.getElementById(id);
 
@@ -981,6 +1063,10 @@
   const privateRadio = $('privateRadio');
   const privateHint  = $('privateHint');
   const authArea     = $('authArea');
+
+  const adminBadge   = $('adminBadge');
+  const adminExitBtn = $('adminExitBtn');
+  const panelExitAdmin = $('panelExitAdmin');
 
   const tabPublic    = $('tabPublic');
   const tabPrivate   = $('tabPrivate');
@@ -1014,7 +1100,6 @@
 
   /* ===== 生成 3D 厚度层 & 叠纸 ===== */
   function build3DStructure() {
-    // 底部 3 层错位叠纸
     for (let i = 3; i >= 1; i--) {
       const sheet = document.createElement('div');
       sheet.className = 'stack-sheet';
@@ -1026,11 +1111,10 @@
       note.insertBefore(sheet, note.firstChild);
     }
 
-    // 14 层边缘厚度
     const LAYERS = 14;
     for (let i = 0; i < LAYERS; i++) {
       const t = i / (LAYERS - 1);
-      const z = -16 + t * 24; // -16px ~ +8px
+      const z = -16 + t * 24;
       const layer = document.createElement('div');
       layer.className = 'note-edge-layer';
       layer.style.transform = `translateZ(${z}px)`;
@@ -1047,6 +1131,7 @@
   let config = safeJSON('note-gh-config', {});
   let publicNotesCache = [];
   let privateNotesCache = [];
+  let isAdmin = safeSessionGet('note-admin-mode') === '1';
 
   /* ===== 工具 ===== */
   function showToast(msg, duration = 2200) {
@@ -1066,7 +1151,39 @@
     catch { return 'raw:' + raw; }
   }
 
-  /* ===== 3D 鼠标倾斜交互 ===== */
+  /* ===== 管理员模式（位于右下角，不在顶部栏） ===== */
+  function renderAdminBadge() {
+    adminBadge.hidden = !isAdmin;
+    panelExitAdmin.style.display = isAdmin ? '' : 'none';
+  }
+
+  function enterAdminMode() {
+    isAdmin = true;
+    safeSessionSet('note-admin-mode', '1');
+    renderAdminBadge();
+    refreshCurrentWall();
+  }
+
+  function exitAdminMode() {
+    isAdmin = false;
+    safeSessionRemove('note-admin-mode');
+    renderAdminBadge();
+    refreshCurrentWall();
+    showToast('已退出管理员模式');
+  }
+
+  adminExitBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    exitAdminMode();
+  });
+
+  panelExitAdmin.addEventListener('click', (e) => {
+    e.stopPropagation();
+    exitAdminMode();
+    configPanel.classList.remove('open');
+  });
+
+  /* ===== 3D 鼠标倾斜 ===== */
   scene.addEventListener('mousemove', (e) => {
     if (expanded) return;
     const rect = scene.getBoundingClientRect();
@@ -1197,7 +1314,7 @@
       safeSet('note-current-user', currentUser);
       closeAuthModal();
       renderAuthArea();
-      loadPrivateNotes();
+      refreshCurrentWall();
       showToast('注册成功，已自动登录 ✓');
     } else {
       if (!users[username]) { authFormError.textContent = '账户不存在，请先注册'; return; }
@@ -1210,7 +1327,7 @@
       safeSet('note-current-user', currentUser);
       closeAuthModal();
       renderAuthArea();
-      loadPrivateNotes();
+      refreshCurrentWall();
       showToast('登录成功 ✓');
     }
 
@@ -1224,6 +1341,7 @@
     privateNotesCache = [];
     privateCount.textContent = '';
     if (currentTab === 'private') switchTab('public');
+    else refreshCurrentWall();
     showToast('已退出登录');
   }
 
@@ -1262,7 +1380,6 @@
     noteShadow.style.setProperty('--sh-x', '1');
   }
 
-  /* ===== 点击绑定（多层保障） ===== */
   function handleNoteClick(e) {
     if (e.target.closest && e.target.closest('.editor')) return;
     if (!expanded) {
@@ -1291,7 +1408,7 @@
     if (expanded && !note.contains(e.target)) collapse();
   });
 
-  /* ===== 私密便签 ===== */
+  /* ===== 私密便签存储 ===== */
   function privateKey(u) { return 'note-private-' + u; }
   function getPrivateNotes(u) {
     if (!u) return [];
@@ -1321,7 +1438,7 @@
       }
       const list = getPrivateNotes(currentUser);
       list.unshift({
-        id: 'p_' + Date.now(),
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
         author,
         content,
         createdAt: new Date().toISOString()
@@ -1386,12 +1503,81 @@
     publishNote();
   });
 
+  /* ===== 删除功能 ===== */
+  async function deletePublicNote(item) {
+    if (!confirm(`确定删除「${item.author}」的公开便签吗？`)) return;
+
+    if (!isConfigured()) {
+      showToast('请先配置 GitHub（右下角 ⚙）');
+      return;
+    }
+
+    if (!item.number) {
+      showToast('缺少便签编号，无法删除');
+      return;
+    }
+
+    const url = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/issues/${item.number}`;
+    const headers = {
+      'Authorization': `token ${config.token}`,
+      'Accept': 'application/vnd.github+json'
+    };
+
+    try {
+      let res = await fetch(url, { method: 'DELETE', headers });
+
+      if (!res.ok) {
+        const patchRes = await fetch(url, {
+          method: 'PATCH',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state: 'closed' })
+        });
+
+        if (!patchRes.ok) {
+          const err = await patchRes.json().catch(() => ({}));
+          throw new Error(err.message || `HTTP ${patchRes.status}`);
+        }
+      }
+
+      showToast('公开便签已删除 ✓');
+      await loadPublicNotes();
+    } catch (err) {
+      console.error(err);
+      showToast('删除失败：' + err.message);
+    }
+  }
+
+  function deletePrivateNote(item) {
+    if (!currentUser) return;
+    if (!confirm('确定删除这条「仅自己可见」的便签吗？')) return;
+
+    const list = getPrivateNotes(currentUser).filter(n => n.id !== item.id);
+    savePrivateNotes(currentUser, list);
+    showToast('便签已删除 ✓');
+    loadPrivateNotes();
+  }
+
   /* ===== 标签切换 ===== */
   function switchTab(tab) {
     currentTab = tab;
     tabPublic.classList.toggle('active', tab === 'public');
     tabPrivate.classList.toggle('active', tab === 'private');
-    if (tab === 'public') renderPublicWall();
+
+    if (tab === 'public') {
+      renderPublicWall();
+    } else {
+      if (!currentUser) {
+        wall.querySelectorAll('.wall-note').forEach(el => el.remove());
+        wallEmpty.style.display = '';
+        wallEmpty.textContent = '请先登录账户，才能查看「仅自己可见」的便签。';
+        return;
+      }
+      loadPrivateNotes();
+    }
+  }
+
+  function refreshCurrentWall() {
+    if (currentTab === 'public') renderPublicWall();
     else renderPrivateWall();
   }
 
@@ -1416,6 +1602,7 @@
       publicNotesCache = [];
       publicCount.textContent = '';
       if (currentTab === 'public') {
+        wall.querySelectorAll('.wall-note').forEach(el => el.remove());
         wallEmpty.style.display = '';
         wallEmpty.innerHTML = '尚未配置 GitHub 仓库，无法加载公开便签。<br>点击右下角 ⚙，输入管理员密码后配置。';
       }
@@ -1440,6 +1627,7 @@
         publicNotesCache = [];
         publicCount.textContent = '';
         if (currentTab === 'public') {
+          wall.querySelectorAll('.wall-note').forEach(el => el.remove());
           wallEmpty.style.display = '';
           wallEmpty.textContent = res.status === 404
             ? '仓库不存在或未开启 Issues，请检查配置。'
@@ -1452,6 +1640,7 @@
       publicNotesCache = issues.map(issue => {
         const m = (issue.title || '').match(/^\[便签\]\s*(.*)$/);
         return {
+          number: issue.number,
           author: m ? m[1] : issue.title,
           content: issue.body || '（空）',
           createdAt: issue.created_at
@@ -1464,6 +1653,7 @@
       console.error(err);
       publicNotesCache = [];
       if (currentTab === 'public') {
+        wall.querySelectorAll('.wall-note').forEach(el => el.remove());
         wallEmpty.style.display = '';
         wallEmpty.textContent = '网络错误，无法加载公开便签。';
       }
@@ -1480,6 +1670,7 @@
       privateNotesCache = [];
       privateCount.textContent = '';
       if (currentTab === 'private') {
+        wall.querySelectorAll('.wall-note').forEach(el => el.remove());
         wallEmpty.style.display = '';
         wallEmpty.textContent = '请先登录账户，才能查看「仅自己可见」的便签。';
       }
@@ -1494,6 +1685,7 @@
     renderWallCards(privateNotesCache, 'private', '还没有「仅自己可见」的便签，点击左侧便签保存一条吧。');
   }
 
+  /* ===== 卡片渲染 ===== */
   function renderWallCards(list, type, emptyText) {
     wall.querySelectorAll('.wall-note').forEach(el => el.remove());
 
@@ -1517,12 +1709,41 @@
       authorEl.textContent = item.author || '匿名';
       meta.appendChild(authorEl);
 
+      const metaRight = document.createElement('div');
+      metaRight.className = 'meta-right';
+
       if (type === 'private') {
         const lockTag = document.createElement('span');
         lockTag.className = 'lock-tag';
         lockTag.textContent = '🔒 仅自己可见';
-        meta.appendChild(lockTag);
+        metaRight.appendChild(lockTag);
       }
+
+      let canDelete = false;
+      if (type === 'private') {
+        canDelete = !!currentUser;
+      } else {
+        const isOwner = currentUser &&
+          currentUser.trim().toLowerCase() === (item.author || '').trim().toLowerCase();
+        canDelete = isAdmin || isOwner;
+      }
+
+      if (canDelete) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'delete-btn';
+        delBtn.title = '删除便签';
+        delBtn.setAttribute('aria-label', '删除便签');
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (type === 'private') deletePrivateNote(item);
+          else deletePublicNote(item);
+        });
+        metaRight.appendChild(delBtn);
+      }
+
+      meta.appendChild(metaRight);
 
       const contentEl = document.createElement('div');
       contentEl.className = 'content';
@@ -1564,14 +1785,16 @@
     cfgOwner.value = config.owner || '';
     cfgRepo.value = config.repo || '';
     cfgToken.value = config.token || '';
+    renderAdminBadge();
   }
 
   function verifyAdmin() {
     if (adminPass.value === ADMIN_PASSWORD) {
       adminError.textContent = '';
       adminPass.value = '';
+      enterAdminMode();
       openConfigPanel();
-      showToast('管理员验证通过 ✓');
+      showToast('管理员验证通过，已开启管理员模式 ✓');
     } else {
       adminError.textContent = '密码错误，请重试';
       adminPass.select();
@@ -1645,6 +1868,7 @@
 
   /* ===== 初始化 ===== */
   renderAuthArea();
+  renderAdminBadge();
   loadPublicNotes();
   if (currentUser) loadPrivateNotes();
 })();
